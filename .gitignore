@@ -30,8 +30,13 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# local env files (never commit real secrets; .env.example is committed)
+.env
+.env.*
+!.env.example
+
+# MCP (contains a live Supabase access token — never commit)
+.mcp.json
 
 # typescript
 *.tsbuildinfo
