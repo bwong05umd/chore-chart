@@ -1,0 +1,51 @@
+name: Supabase Keep-Alive
+
+# Free-tier Supabase projects pause after 7 days of no activity. This workflow
+# makes a lightweight authenticated read every few days to reset that timer.
+#
+# Setup (one time): add two repo secrets under
+#   Settings → Secrets and variables → Actions → New repository secret
+#   - SUPABASE_URL      → your EXPO_PUBLIC_SUPABASE_URL  (https://<ref>.supabase.co)
+#   - SUPABASE_ANON_KEY → your EXPO_PUBLIC_SUPABASE_ANON_KEY (anon/public key only)
+#
+# Note: GitHub disables scheduled workflows after 60 days of NO repo activity.
+# Any push/commit re-arms it, so keep the repo mildly active or trigger manually.
+
+on:
+  schedule:
+    # Every 3 days at 08:17 UTC (odd minute to dodge peak-of-hour queue delays).
+    - cron: "17 8 */3 * *"
+  workflow_dispatch: {} # allow manual "Run workflow" from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping Supabase REST endpoint
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo "::error::SUPABASE_URL and/or SUPABASE_ANON_KEY secrets are not set."
+            exit 1
+          fi
+
+          # Lightweight read against a real table so the request reaches Postgres,
+          # not just the API gateway. RLS may return an empty array — that's fine,
+          # a 2xx still counts as activity and resets the inactivity timer.
+          status=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            "${SUPABASE_URL}/rest/v1/profiles?select=id&limit=1")
+
+          echo "Supabase responded with HTTP ${status}"
+
+          case "${status}" in
+            2*) echo "Keep-alive ping succeeded." ;;
+            *)  echo "::error::Unexpected status ${status} — check secrets or that the project is active."
+                exit 1 ;;
+          esac
