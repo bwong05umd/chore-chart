@@ -5,8 +5,8 @@ name: Supabase Keep-Alive
 #
 # Setup (one time): add two repo secrets under
 #   Settings → Secrets and variables → Actions → New repository secret
-#   - SUPABASE_URL      → your EXPO_PUBLIC_SUPABASE_URL  (https://<ref>.supabase.co)
-#   - SUPABASE_ANON_KEY → your EXPO_PUBLIC_SUPABASE_ANON_KEY (anon/public key only)
+#   - EXPO_PUBLIC_SUPABASE_URL       (https://<ref>.supabase.co)
+#   - EXPO_PUBLIC_SUPABASE_ANON_KEY  (anon/public key only)
 #
 # Note: GitHub disables scheduled workflows after 60 days of NO repo activity.
 # Any push/commit re-arms it, so keep the repo mildly active or trigger manually.
@@ -24,8 +24,8 @@ jobs:
     steps:
       - name: Ping Supabase REST endpoint
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
 
