@@ -114,6 +114,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
     backgroundColor: colors.paperSunken,
     borderRadius: radius.lg,
+    borderCurve: 'continuous',
     borderWidth: 1.5,
     borderColor: colors.line,
     borderStyle: 'dashed',

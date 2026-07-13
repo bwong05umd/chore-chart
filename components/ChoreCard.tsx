@@ -1,9 +1,19 @@
 import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-import { colors, radius, shadow, space, type } from '@/lib/theme';
+import { colors, motion, radius, shadow, space, type } from '@/lib/theme';
 import { choreIcon } from '@/lib/choreIcons';
 import { statusLabel } from '@/lib/choreStatus';
 import { useConfirmCompletion } from '@/lib/confirmCompletion';
@@ -28,15 +38,29 @@ export default function ChoreCard({
   const { confirm } = useConfirmCompletion();
   const done = chore.status === 'done';
 
+  // A quick celebratory pop on the whole card the moment it's stamped done.
+  const pop = useSharedValue(0);
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + pop.value * 0.035 }] }));
+
   const handleComplete = () => {
-    if (!reduceMotion) confetti.current?.burst();
+    if (!reduceMotion) {
+      confetti.current?.burst();
+      pop.value = 0;
+      pop.value = withSequence(
+        withTiming(1, { duration: 130, easing: Easing.out(Easing.quad) }),
+        withTiming(0, { duration: 280, easing: Easing.inOut(Easing.quad) })
+      );
+    }
     onComplete(chore.id);
   };
 
   return (
     <Animated.View
       layout={LinearTransition.duration(320)}
-      style={[styles.card, done && styles.cardDone]}
+      // When a done card is dropped from the live list (after its linger), it
+      // fades out toward the Finished tab. Skipped under reduce-motion.
+      exiting={reduceMotion ? undefined : FadeOut.duration(300)}
+      style={[styles.card, done && styles.cardDone, popStyle]}
     >
       {/* paper top-edge highlight */}
       <View style={styles.highlight} pointerEvents="none" />
@@ -55,13 +79,16 @@ export default function ChoreCard({
         </Text>
 
         {done ? (
-          <View style={styles.donePill}>
+          <Animated.View
+            entering={reduceMotion ? undefined : FadeIn.duration(200)}
+            style={styles.donePill}
+          >
             <MaterialCommunityIcons name="check-circle" size={15} color={colors.pine} />
             <Text style={styles.doneText}>Done</Text>
             {chore.completedByName && (
               <Text style={styles.doneBy}>· {chore.completedByName}</Text>
             )}
-          </View>
+          </Animated.View>
         ) : (
           <>
             <View style={styles.metaRow}>
@@ -97,7 +124,7 @@ export default function ChoreCard({
       </View>
 
       <View style={styles.stampArea}>
-        <Confetti ref={confetti} />
+        <Confetti ref={confetti} count={motion.stamp.confettiCount} />
         <StampButton
           choreId={chore.id}
           icon={choreIcon(chore.icon)}
@@ -118,6 +145,7 @@ const styles = StyleSheet.create({
     gap: space.md,
     backgroundColor: colors.paperRaised,
     borderRadius: radius.lg,
+    borderCurve: 'continuous',
     padding: space.lg,
     borderWidth: 1,
     borderColor: colors.line,
@@ -147,6 +175,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radius.md,
+    borderCurve: 'continuous',
     backgroundColor: colors.paperSunken,
     alignItems: 'center',
     justifyContent: 'center',

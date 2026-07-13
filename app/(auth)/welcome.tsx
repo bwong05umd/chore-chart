@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, FadeInUp, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
@@ -10,6 +11,14 @@ import Stamp from '@/components/Stamp';
 
 export default function Welcome() {
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
+
+  // One-shot entrance: the stamps press onto the page one after another, then
+  // the wordmark and actions settle in. Skipped entirely under reduce-motion.
+  const drop = (delay: number) =>
+    reduceMotion ? undefined : FadeInDown.delay(delay).springify().damping(14).stiffness(160);
+  const rise = (delay: number) =>
+    reduceMotion ? undefined : FadeInUp.delay(delay).springify().damping(18).stiffness(160);
 
   return (
     <PaperBackground>
@@ -17,25 +26,36 @@ export default function Welcome() {
         <View style={styles.hero}>
           {/* A little cluster of stamps to set the tone */}
           <View style={styles.stampCluster}>
-            <View style={[styles.stampHolder, { transform: [{ rotate: '-9deg' }] }]}>
-              <Stamp icon="broom" size={64} />
-            </View>
-            <View style={[styles.stampHolder, styles.stampMid]}>
+            {/* rotation lives on an inner View: entering animations drive the
+                outer transform, and would stomp a static rotate there */}
+            <Animated.View entering={drop(120)} style={styles.stampHolder}>
+              <View style={{ transform: [{ rotate: '-9deg' }] }}>
+                <Stamp icon="broom" size={64} />
+              </View>
+            </Animated.View>
+            <Animated.View entering={drop(240)} style={[styles.stampHolder, styles.stampMid]}>
               <Stamp icon="silverware-fork-knife" size={78} />
-            </View>
-            <View style={[styles.stampHolder, { transform: [{ rotate: '8deg' }] }]}>
-              <Stamp icon="flower-outline" size={64} />
-            </View>
+            </Animated.View>
+            <Animated.View entering={drop(360)} style={styles.stampHolder}>
+              <View style={{ transform: [{ rotate: '8deg' }] }}>
+                <Stamp icon="flower-outline" size={64} />
+              </View>
+            </Animated.View>
           </View>
 
-          <Text style={styles.wordmark}>Choart</Text>
-          <Text style={styles.tagline}>
+          <Animated.Text entering={rise(480)} style={styles.wordmark}>
+            Choart
+          </Animated.Text>
+          <Animated.Text entering={rise(560)} style={styles.tagline}>
             The chore chart for your house — reimagined. Split the work, keep the
             streak, watch your home come to life.
-          </Text>
+          </Animated.Text>
         </View>
 
-        <View style={styles.actions}>
+        <Animated.View
+          entering={reduceMotion ? undefined : FadeIn.delay(680).duration(280)}
+          style={styles.actions}
+        >
           <Button
             label="Get started"
             onPress={() => router.push('/sign-in?mode=signup')}
@@ -46,7 +66,7 @@ export default function Welcome() {
             variant="ghost"
             onPress={() => router.push('/sign-in?mode=signin')}
           />
-        </View>
+        </Animated.View>
       </SafeAreaView>
     </PaperBackground>
   );

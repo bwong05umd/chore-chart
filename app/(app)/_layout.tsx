@@ -1,20 +1,31 @@
+import { Fragment } from 'react';
 import { Stack } from 'expo-router';
 
 import { colors } from '@/lib/theme';
+import StreakRestoreGate from '@/components/StreakRestoreGate';
 
+/**
+ * The signed-in app shell. A Stack so `new-chore` can present as a modal *over*
+ * the tab bar; the day-to-day screens (Chart, Finished) live in the nested
+ * `(tabs)` group. StreakRestoreGate rides alongside to prompt a returning
+ * player to buy back a lost streak.
+ */
 export default function AppLayout() {
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.paper },
-      }}
-    >
-      <Stack.Screen name="chart" />
-      <Stack.Screen
-        name="new-chore"
-        options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
-      />
-    </Stack>
+    <Fragment>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.paper },
+        }}
+      >
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="new-chore"
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
+      </Stack>
+      <StreakRestoreGate />
+    </Fragment>
   );
 }

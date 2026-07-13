@@ -45,6 +45,7 @@ const styles = StyleSheet.create({
     ...type.body,
     backgroundColor: colors.paperSunken,
     borderRadius: radius.md,
+    borderCurve: 'continuous',
     borderWidth: 1.5,
     borderColor: colors.line,
     paddingHorizontal: space.lg,

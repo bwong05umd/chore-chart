@@ -14,7 +14,7 @@ export default function PaperBackground({ children }: { children: ReactNode }) {
   return (
     <View style={styles.root}>
       <LinearGradient
-        colors={[GRADIENT_TOP, colors.paper, GRADIENT_BOTTOM]}
+        colors={[colors.paperGradientTop, colors.paper, colors.paperGradientBottom]}
         locations={[0, 0.55, 1]}
         start={{ x: 0.1, y: 0 }}
         end={{ x: 0.9, y: 1 }}
@@ -30,10 +30,6 @@ export default function PaperBackground({ children }: { children: ReactNode }) {
     </View>
   );
 }
-
-// Warm highlight at the top-left fading to a touch deeper at the bottom-right.
-const GRADIENT_TOP = '#F8F2E6';
-const GRADIENT_BOTTOM = '#EFE6D5';
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.paper },

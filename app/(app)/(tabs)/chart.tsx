@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   RefreshControl,
@@ -11,18 +10,20 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
-import * as Clipboard from 'expo-clipboard';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { colors, layout, radius, shadow, space, type } from '@/lib/theme';
 import { STATUS_ORDER } from '@/lib/choreStatus';
 import { useAuth } from '@/lib/auth';
-import { useConfirmCompletion } from '@/lib/confirmCompletion';
 import { useChoreChart, type ChoreView } from '@/hooks/useChoreChart';
+import { useSpinReminder } from '@/hooks/useSpinReminder';
 import ChoreCard from '@/components/ChoreCard';
+import HouseMenuModal from '@/components/HouseMenuModal';
 import HouseMeter from '@/components/HouseMeter';
 import PaperBackground from '@/components/PaperBackground';
 import SectionHeader from '@/components/SectionHeader';
+import SkeletonCard from '@/components/SkeletonCard';
+import SpinReminderModal from '@/components/SpinReminderModal';
 import UpForGrabsCard from '@/components/UpForGrabsCard';
 
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -35,7 +36,6 @@ const LINGER_MS = 4000;
 export default function ChoreChartScreen() {
   const router = useRouter();
   const { signOut } = useAuth();
-  const { skip: skipConfirm, setSkip: setSkipConfirm } = useConfirmCompletion();
   const {
     loading,
     houseName,
@@ -55,12 +55,20 @@ export default function ChoreChartScreen() {
   } = useChoreChart();
 
   const [refreshing, setRefreshing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  // Ids of chores completed this session that are still mid-linger. A done chore
-  // shows on the Chart only while it's in here; once its timer fires it drops
-  // out of the live stack (it lives on in the Finished tab). Done chores from a
-  // prior session/period are never in here, so they don't reappear.
-  const [lingering, setLingering] = useState<Set<string>>(new Set());
+  // Nudge the player to the Rewards wheel if they have a spin waiting — shown
+  // after they've been in the app a bit, not the instant they land here.
+  const spinReminder = useSpinReminder();
+
+  // Chores completed this session that are still mid-linger, mapped to the sort
+  // weight they held *before* being stamped. A done chore shows on the Chart
+  // only while it's in here; once its timer fires it drops out of the live stack
+  // (it lives on in the Finished tab). Holding the pre-done weight keeps the card
+  // frozen in place during its linger instead of jumping to the bottom — so the
+  // confetti and pop play right where the user tapped. Done chores from a prior
+  // session/period are never in here, so they don't reappear.
+  const [lingering, setLingering] = useState<Map<string, number>>(new Map());
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const clearTimer = useCallback((id: string) => {
@@ -73,14 +81,18 @@ export default function ChoreChartScreen() {
 
   const handleComplete = useCallback(
     (id: string) => {
+      // Freeze the card's current rank so it stays put while the confetti plays,
+      // rather than re-sorting to the bottom the instant its status flips to done.
+      const frozen = chores.find((c) => c.id === id);
+      const weight = frozen ? STATUS_ORDER[frozen.status] : STATUS_ORDER.pending;
       completeChore(id);
-      setLingering((prev) => new Set(prev).add(id));
+      setLingering((prev) => new Map(prev).set(id, weight));
       clearTimer(id);
       timers.current.set(
         id,
         setTimeout(() => {
           setLingering((prev) => {
-            const next = new Set(prev);
+            const next = new Map(prev);
             next.delete(id);
             return next;
           });
@@ -88,7 +100,7 @@ export default function ChoreChartScreen() {
         }, LINGER_MS)
       );
     },
-    [completeChore, clearTimer]
+    [completeChore, clearTimer, chores]
   );
 
   const handleUndo = useCallback(
@@ -96,7 +108,7 @@ export default function ChoreChartScreen() {
       undoChore(id);
       clearTimer(id);
       setLingering((prev) => {
-        const next = new Set(prev);
+        const next = new Map(prev);
         next.delete(id);
         return next;
       });
@@ -127,11 +139,17 @@ export default function ChoreChartScreen() {
   };
 
   // The live stack: pending chores, plus done ones still inside their linger.
+  // A lingering chore sorts by its frozen pre-done weight so it holds its slot
+  // (Array.sort is stable) until its timer fires and it fades to Finished.
   const sorted = useMemo(
     () =>
       chores
         .filter((c) => c.status !== 'done' || lingering.has(c.id))
-        .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]),
+        .sort((a, b) => {
+          const wa = lingering.get(a.id) ?? STATUS_ORDER[a.status];
+          const wb = lingering.get(b.id) ?? STATUS_ORDER[b.status];
+          return wa - wb;
+        }),
     [chores, lingering]
   );
 
@@ -148,20 +166,6 @@ export default function ChoreChartScreen() {
       ],
       { cancelable: true }
     );
-  };
-
-  const openMenu = () => {
-    Alert.alert(houseName, `Invite code: ${joinCode}`, [
-      {
-        text: 'Copy invite code',
-        onPress: () => Clipboard.setStringAsync(joinCode),
-      },
-      ...(skipConfirm
-        ? [{ text: 'Turn on "are you sure?" prompts', onPress: () => setSkipConfirm(false) }]
-        : []),
-      { text: 'Sign out', style: 'destructive' as const, onPress: signOut },
-      { text: 'Close', style: 'cancel' as const },
-    ]);
   };
 
   const now = new Date();
@@ -196,7 +200,7 @@ export default function ChoreChartScreen() {
                   </Text>
                 </View>
               )}
-              <Pressable onPress={openMenu} hitSlop={8} style={styles.menuBtn}>
+              <Pressable onPress={() => setMenuOpen(true)} hitSlop={8} style={styles.menuBtn}>
                 <MaterialCommunityIcons name="dots-horizontal" size={22} color={colors.ink} />
               </Pressable>
             </View>
@@ -206,7 +210,11 @@ export default function ChoreChartScreen() {
           <HouseMeter value={meterValue} mood={meterMood} houseName={houseName} />
 
           {loading ? (
-            <ActivityIndicator color={colors.clay} style={{ marginTop: space.xxxl }} />
+            <View style={[styles.stack, { marginTop: space.xl }]}>
+              <SkeletonCard />
+              <SkeletonCard />
+              <SkeletonCard />
+            </View>
           ) : (
             <>
               {/* The chart */}
@@ -292,6 +300,29 @@ export default function ChoreChartScreen() {
           <View style={{ height: space.xxxl }} />
         </ScrollView>
       </SafeAreaView>
+
+      <HouseMenuModal
+        visible={menuOpen}
+        houseName={houseName}
+        joinCode={joinCode}
+        memberCount={members.length}
+        onSignOut={() => {
+          setMenuOpen(false);
+          signOut();
+        }}
+        onClose={() => setMenuOpen(false)}
+      />
+
+      <SpinReminderModal
+        visible={spinReminder.visible}
+        hasAccessory={spinReminder.hasAccessory}
+        hasAnimal={spinReminder.hasAnimal}
+        onSpin={() => {
+          spinReminder.dismiss();
+          router.push('/rewards');
+        }}
+        onClose={spinReminder.dismiss}
+      />
     </PaperBackground>
   );
 }
@@ -317,7 +348,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     borderRadius: radius.pill,
   },
-  streakText: { ...type.caption, fontFamily: type.bodyStrong.fontFamily, color: '#9A6A1E' },
+  streakText: { ...type.caption, fontFamily: type.bodyStrong.fontFamily, color: colors.marigoldDeep },
   menuBtn: {
     width: 36,
     height: 36,
@@ -345,6 +376,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.paperRaised,
     borderRadius: radius.lg,
+    borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: colors.line,
     borderStyle: 'dashed',
@@ -356,6 +388,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: radius.md,
+    borderCurve: 'continuous',
     backgroundColor: colors.paperSunken,
     alignItems: 'center',
     justifyContent: 'center',

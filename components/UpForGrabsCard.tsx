@@ -53,7 +53,7 @@ export default function UpForGrabsCard({
       >
         <Animated.View style={[styles.claimBtn, btnStyle]}>
           <MaterialCommunityIcons name="hand-back-right-outline" size={15} color={colors.onClay} />
-          <Text style={styles.claimText}>I'll do this</Text>
+          <Text style={styles.claimText}>I&apos;ll do this</Text>
         </Animated.View>
       </Pressable>
     </Animated.View>
@@ -67,6 +67,7 @@ const styles = StyleSheet.create({
     gap: space.md,
     backgroundColor: colors.paperSunken,
     borderRadius: radius.lg,
+    borderCurve: 'continuous',
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     borderWidth: 1,
@@ -77,6 +78,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: radius.md,
+    borderCurve: 'continuous',
     backgroundColor: colors.paperRaised,
     alignItems: 'center',
     justifyContent: 'center',

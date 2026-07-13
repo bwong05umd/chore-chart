@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      animals: {
+        Row: {
+          created_at: string
+          id: string
+          is_spinnable: boolean
+          key: string
+          name: string
+          rarity: Database["public"]["Enums"]["cosmetic_rarity"]
+          weight: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_spinnable?: boolean
+          key: string
+          name: string
+          rarity?: Database["public"]["Enums"]["cosmetic_rarity"]
+          weight?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_spinnable?: boolean
+          key?: string
+          name?: string
+          rarity?: Database["public"]["Enums"]["cosmetic_rarity"]
+          weight?: number
+        }
+        Relationships: []
+      }
       chore_completions: {
         Row: {
           chore_id: string
@@ -359,6 +389,7 @@ export type Database = {
       }
       spin_history: {
         Row: {
+          awarded_animal_id: string | null
           awarded_cosmetic_id: string | null
           household_id: string
           id: string
@@ -367,6 +398,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          awarded_animal_id?: string | null
           awarded_cosmetic_id?: string | null
           household_id: string
           id?: string
@@ -375,6 +407,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          awarded_animal_id?: string | null
           awarded_cosmetic_id?: string | null
           household_id?: string
           id?: string
@@ -383,6 +416,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "spin_history_awarded_animal_id_fkey"
+            columns: ["awarded_animal_id"]
+            isOneToOne: false
+            referencedRelation: "animals"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "spin_history_awarded_cosmetic_id_fkey"
             columns: ["awarded_cosmetic_id"]
@@ -408,29 +448,38 @@ export type Database = {
       }
       streaks: {
         Row: {
+          animal_spins_available: number
           current_streak: number
           household_id: string
           id: string
           last_completed_on: string | null
           longest_streak: number
+          lost_on: string | null
+          lost_streak: number
           updated_at: string
           user_id: string
         }
         Insert: {
+          animal_spins_available?: number
           current_streak?: number
           household_id: string
           id?: string
           last_completed_on?: string | null
           longest_streak?: number
+          lost_on?: string | null
+          lost_streak?: number
           updated_at?: string
           user_id: string
         }
         Update: {
+          animal_spins_available?: number
           current_streak?: number
           household_id?: string
           id?: string
           last_completed_on?: string | null
           longest_streak?: number
+          lost_on?: string | null
+          lost_streak?: number
           updated_at?: string
           user_id?: string
         }
@@ -444,6 +493,48 @@ export type Database = {
           },
           {
             foreignKeyName: "streaks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_animals: {
+        Row: {
+          acquired_at: string
+          animal_id: string
+          id: string
+          selected: boolean
+          source: Database["public"]["Enums"]["cosmetic_source"]
+          user_id: string
+        }
+        Insert: {
+          acquired_at?: string
+          animal_id: string
+          id?: string
+          selected?: boolean
+          source?: Database["public"]["Enums"]["cosmetic_source"]
+          user_id: string
+        }
+        Update: {
+          acquired_at?: string
+          animal_id?: string
+          id?: string
+          selected?: boolean
+          source?: Database["public"]["Enums"]["cosmetic_source"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_animals_animal_id_fkey"
+            columns: ["animal_id"]
+            isOneToOne: false
+            referencedRelation: "animals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_animals_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -531,7 +622,23 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      accessory_spin: { Args: never; Returns: Json }
+      animal_spin: { Args: never; Returns: Json }
+      grant_animal_spins: {
+        Args: { p_user_id: string; p_household_id: string; p_count: number }
+        Returns: number
+      }
+      restore_streak_for: {
+        Args: { p_user_id: string; p_household_id: string }
+        Returns: Json
+      }
+      streak_restore_status: { Args: { p_household_id: string }; Returns: Json }
+      dev_grant_animal_spins: { Args: { p_count?: number }; Returns: number }
+      dev_reset_accessory_spin: { Args: never; Returns: undefined }
+      dev_reset_rewards: { Args: never; Returns: undefined }
+      dev_set_streak: { Args: { p_streak: number }; Returns: number }
       gen_join_code: { Args: never; Returns: string }
+      grant_starter_animal: { Args: never; Returns: undefined }
       is_household_member: { Args: { hid: string }; Returns: boolean }
       is_household_owner: { Args: { hid: string }; Returns: boolean }
       join_household_by_code: {
@@ -578,7 +685,7 @@ export type Database = {
     Enums: {
       assignment_type: "fixed" | "rotating" | "claimable"
       cadence_type: "daily" | "weekly"
-      cosmetic_rarity: "common" | "rare" | "epic" | "legendary"
+      cosmetic_rarity: "common" | "uncommon" | "rare" | "epic" | "legendary"
       cosmetic_source: "spin" | "starter"
       cosmetic_target: "avatar" | "house"
       member_role: "owner" | "member"
@@ -712,7 +819,7 @@ export const Constants = {
     Enums: {
       assignment_type: ["fixed", "rotating", "claimable"],
       cadence_type: ["daily", "weekly"],
-      cosmetic_rarity: ["common", "rare", "epic", "legendary"],
+      cosmetic_rarity: ["common", "uncommon", "rare", "epic", "legendary"],
       cosmetic_source: ["spin", "starter"],
       cosmetic_target: ["avatar", "house"],
       member_role: ["owner", "member"],

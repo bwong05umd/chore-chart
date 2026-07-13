@@ -21,7 +21,7 @@ import TextField from '@/components/TextField';
 export default function SignIn() {
   const router = useRouter();
   const { mode: initialMode } = useLocalSearchParams<{ mode?: string }>();
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, signInWithGoogle } = useAuth();
 
   const [mode, setMode] = useState<'signup' | 'signin'>(
     initialMode === 'signin' ? 'signin' : 'signup'
@@ -32,6 +32,7 @@ export default function SignIn() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -58,6 +59,19 @@ export default function SignIn() {
       }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const continueWithGoogle = async () => {
+    setError(null);
+    setNotice(null);
+    setGoogleBusy(true);
+    try {
+      const res = await signInWithGoogle();
+      if (res.error) setError(res.error);
+      // On success the route guard moves us to onboarding / the chart.
+    } finally {
+      setGoogleBusy(false);
     }
   };
 
@@ -134,6 +148,21 @@ export default function SignIn() {
                 disabled={!canSubmit}
               />
 
+              <View style={styles.divider}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>or</Text>
+                <View style={styles.dividerLine} />
+              </View>
+
+              <Button
+                label="Continue with Google"
+                variant="secondary"
+                onPress={continueWithGoogle}
+                loading={googleBusy}
+                disabled={busy}
+                icon={<MaterialCommunityIcons name="google" size={20} color={colors.ink} />}
+              />
+
               <Pressable
                 onPress={() => {
                   setError(null);
@@ -164,6 +193,9 @@ const styles = StyleSheet.create({
   form: { gap: space.lg },
   error: { ...type.caption, color: colors.clay },
   notice: { ...type.caption, color: colors.pine },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  dividerLine: { flex: 1, height: 1, backgroundColor: colors.line },
+  dividerText: { ...type.caption, color: colors.inkSoft },
   switch: { alignItems: 'center', marginTop: space.sm },
   switchText: { ...type.body, color: colors.inkSoft },
   switchLink: { color: colors.clay, fontFamily: type.bodyStrong.fontFamily },

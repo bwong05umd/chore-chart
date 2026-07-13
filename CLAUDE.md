@@ -42,11 +42,25 @@ assets/       Static images/icons referenced by app.json.
 
 ```bash
 npx expo start        # then press i (iOS), a (Android), or scan QR in Expo Go
-npx tsc --noEmit      # typecheck
+npm run typecheck     # tsc --noEmit
+npm run lint          # eslint (eslint-config-expo, flat config in eslint.config.js)
+npm test              # jest (jest-expo preset) — unit tests in __tests__/
 npx expo export --platform ios   # headless bundle check (CI / verification)
 ```
 
 First-time setup: `cp .env.example .env` and fill in real Supabase values.
+
+## Quality gates
+
+- **Stop hook** (`.claude/hooks/stop-check.sh`, wired in `.claude/settings.json`):
+  runs `tsc --noEmit` + `eslint` when a turn ends and blocks on any error, so
+  type/lint mistakes are caught before hand-off. Keep the lint baseline clean —
+  the hook fails on *errors* only (warnings pass), so a real error anywhere
+  blocks every turn until fixed.
+- **Tests** live in `__tests__/` (`*.test.ts`), one file per source module. Focus
+  on pure logic — date/period math (`lib/period.ts`), status/reward mapping —
+  where mobile bugs hide and tests are cheap. Data-fetching hooks and native/RN
+  UI are out of scope. Run `npm test` to self-verify after touching that logic.
 
 ## Environment variables
 

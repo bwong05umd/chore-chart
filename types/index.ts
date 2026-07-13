@@ -5,10 +5,10 @@
 // `supabase gen types typescript` (or the Supabase MCP) whenever the schema
 // changes.
 
+import type { Database, Tables, Enums } from './database';
+
 export type { Database, Json } from './database';
 export { Constants } from './database';
-
-import type { Database, Tables, Enums } from './database';
 
 // Row aliases
 export type Profile = Tables<'profiles'>;
@@ -22,6 +22,8 @@ export type Cosmetic = Tables<'cosmetics'>;
 export type UserCosmetic = Tables<'user_cosmetics'>;
 export type HouseCosmetic = Tables<'house_cosmetics'>;
 export type SpinHistory = Tables<'spin_history'>;
+export type Animal = Tables<'animals'>;
+export type UserAnimal = Tables<'user_animals'>;
 
 // Enum aliases
 export type Cadence = Enums<'cadence_type'>;

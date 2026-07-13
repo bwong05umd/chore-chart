@@ -18,6 +18,8 @@ export const colors = {
   paper: '#F4EDDF', // app background — aged planner cream
   paperRaised: '#FBF6EC', // card surfaces — lifts off the page
   paperSunken: '#EBE2CF', // wells & insets — pressed into the page
+  paperGradientTop: '#F8F2E6', // warm top-left highlight of the paper base gradient
+  paperGradientBottom: '#EFE6D5', // slightly deeper bottom-right of the paper base gradient
   line: '#E2D8C4', // hairline rules & soft card edges
 
   // Ink (text — warm near-blacks)
@@ -31,6 +33,8 @@ export const colors = {
   pine: '#2F5D50', // SECONDARY — done / thriving / confirm
   pineDeep: '#244A40', // pressed pine / deep meter
   marigold: '#E0A33A', // SUPPORTING — rewards / spin / streak only
+  marigoldDeep: '#9A6A1E', // legible gold — text/icons on marigoldTint
+  pineSoft: '#4E7A6B', // between-states pine — "content" house mood
 
   // Accent tints (soft fills & halos)
   clayTint: '#F1D9CE',

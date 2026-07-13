@@ -16,7 +16,7 @@ import type { MeterMood } from '@/types';
 
 const MOOD: Record<MeterMood, { color: string; label: string; icon: string }> = {
   thriving: { color: colors.pine, label: 'Thriving', icon: 'home-heart' },
-  content: { color: '#4E7A6B', label: 'Content', icon: 'home-outline' },
+  content: { color: colors.pineSoft, label: 'Content', icon: 'home-outline' },
   wilting: { color: colors.clay, label: 'Wilting', icon: 'home-alert-outline' },
 };
 
@@ -86,6 +86,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.paperRaised,
     borderRadius: radius.lg,
+    borderCurve: 'continuous',
     padding: space.lg,
     ...shadow.card,
     borderWidth: 1,
@@ -95,7 +96,7 @@ const styles = StyleSheet.create({
   labels: { flex: 1 },
   house: { ...type.h2 },
   mood: { ...type.caption, marginTop: 1 },
-  value: { ...type.display, fontSize: 28, lineHeight: 32 },
+  value: { ...type.display, fontSize: 28, lineHeight: 32, fontVariant: ['tabular-nums'] },
   track: {
     height: 10,
     borderRadius: radius.pill,

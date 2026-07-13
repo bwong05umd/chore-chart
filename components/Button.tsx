@@ -84,6 +84,7 @@ const styles = StyleSheet.create({
   base: {
     minHeight: 54,
     borderRadius: radius.md,
+    borderCurve: 'continuous',
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

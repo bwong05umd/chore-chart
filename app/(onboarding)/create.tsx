@@ -166,6 +166,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: radius.lg,
+    borderCurve: 'continuous',
     backgroundColor: colors.pineTint,
     alignItems: 'center',
     justifyContent: 'center',
@@ -174,6 +175,7 @@ const styles = StyleSheet.create({
   codeCard: {
     backgroundColor: colors.paperRaised,
     borderRadius: radius.lg,
+    borderCurve: 'continuous',
     borderWidth: 1.5,
     borderColor: colors.line,
     borderStyle: 'dashed',
