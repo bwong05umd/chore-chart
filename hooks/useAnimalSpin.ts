@@ -29,10 +29,12 @@ export function useAnimalSpin() {
   const [currentStreak, setCurrentStreak] = useState(0);
   const [ownsAnimal, setOwnsAnimal] = useState(true);
 
-  const load = useCallback(async () => {
+  // Loads streak/ownership and returns whether a spin is currently available, so
+  // callers can act on fresh server state without waiting for a re-render.
+  const load = useCallback(async (): Promise<boolean> => {
     if (!uid || !householdId) {
       setLoading(false);
-      return;
+      return false;
     }
     const [{ data: streak }, { count }] = await Promise.all([
       supabase
@@ -46,10 +48,14 @@ export function useAnimalSpin() {
         .select('id', { count: 'exact', head: true })
         .eq('user_id', uid),
     ]);
-    setSpinsAvailable(streak?.animal_spins_available ?? 0);
+    const spins = streak?.animal_spins_available ?? 0;
+    const owns = (count ?? 0) > 0;
+    setSpinsAvailable(spins);
     setCurrentStreak(streak?.current_streak ?? 0);
-    setOwnsAnimal((count ?? 0) > 0);
+    setOwnsAnimal(owns);
     setLoading(false);
+    // Mirror canSpin: the free welcome spin (no animal yet) or a banked spin.
+    return !owns || spins > 0;
   }, [uid, householdId]);
 
   useEffect(() => {

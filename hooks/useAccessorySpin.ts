@@ -23,8 +23,10 @@ export function useAccessorySpin() {
   const [loading, setLoading] = useState(true);
   const [lastSpinAt, setLastSpinAt] = useState<Date | null>(null);
 
-  const load = useCallback(async () => {
-    if (!uid) return;
+  // Loads the latest claim and returns whether a spin is currently available, so
+  // callers can act on fresh server state without waiting for a re-render.
+  const load = useCallback(async (): Promise<boolean> => {
+    if (!uid) return false;
     // The most recent claim drives the 24h cooldown (server-enforced too).
     const { data } = await supabase
       .from('spin_history')
@@ -33,8 +35,11 @@ export function useAccessorySpin() {
       .order('spun_at', { ascending: false })
       .limit(1)
       .maybeSingle();
-    setLastSpinAt(data?.spun_at ? new Date(data.spun_at) : null);
+    const last = data?.spun_at ? new Date(data.spun_at) : null;
+    setLastSpinAt(last);
     setLoading(false);
+    const next = last ? new Date(last.getTime() + COOLDOWN_MS) : new Date(0);
+    return next.getTime() <= Date.now();
   }, [uid]);
 
   useEffect(() => {

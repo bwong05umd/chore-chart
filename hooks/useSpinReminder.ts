@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useAccessorySpin } from '@/hooks/useAccessorySpin';
 import { useAnimalSpin } from '@/hooks/useAnimalSpin';
@@ -25,22 +25,27 @@ export function useSpinReminder() {
   const hasAccessory = accessory.canSpin;
   const hasAnimal = animal.canSpin;
 
-  // Read the latest availability from inside the (single, fixed) timer without
-  // resetting it each time a spin count loads in.
-  const availableRef = useRef({ hasAccessory, hasAnimal });
-  availableRef.current = { hasAccessory, hasAnimal };
-
   useEffect(() => {
     if (shownThisSession) return;
-    const t = setTimeout(() => {
-      const { hasAccessory: a, hasAnimal: n } = availableRef.current;
-      if (!shownThisSession && (a || n)) {
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      if (shownThisSession) return;
+      // Re-check availability against the server before nudging. This hook holds
+      // its own spin instances, so a spin the player used elsewhere (e.g. on the
+      // Rewards tab) since mount would otherwise leave a stale "spin ready" flag
+      // and pop the prompt for a spin that's already been used.
+      const [a, n] = await Promise.all([accessory.reload(), animal.reload()]);
+      if (cancelled || shownThisSession) return;
+      if (a || n) {
         shownThisSession = true;
         setVisible(true);
       }
     }, REMINDER_DELAY_MS);
-    return () => clearTimeout(t);
-  }, []);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [accessory.reload, animal.reload]);
 
   return {
     visible,
