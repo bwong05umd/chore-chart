@@ -20,7 +20,6 @@ import { useAnimalSpin, STREAK_PER_SPIN } from '@/hooks/useAnimalSpin';
 import { useShop } from '@/hooks/useShop';
 import { useStreakRestore } from '@/hooks/useStreakRestore';
 import Avatar from '@/components/Avatar';
-import DevPanel from '@/components/DevPanel';
 import PaperBackground from '@/components/PaperBackground';
 import PulseDot from '@/components/PulseDot';
 import SectionHeader from '@/components/SectionHeader';
@@ -123,6 +122,21 @@ export default function RewardsScreen() {
       }));
   }, [wheelTab, animals, cosmeticsBySlot, selectedAnimalKey]);
 
+  // Whether the active wheel's entire pool is already owned. When true we retire
+  // the Spin button so a player can't burn a banked animal spin (or their daily
+  // cosmetic spin) on an empty draw — instead we show a "collection complete"
+  // celebration. The two wheels are independent: finishing the closet says
+  // nothing about the animal collection, and vice versa.
+  const allAnimalsOwned = useMemo(
+    () => animals.length > 0 && animals.every((a) => a.owned),
+    [animals]
+  );
+  const allCosmeticsOwned = useMemo(() => {
+    const all = Object.values(cosmeticsBySlot).flat();
+    return all.length > 0 && all.every((c) => c.owned);
+  }, [cosmeticsBySlot]);
+  const collectionComplete = wheelTab === 'accessory' ? allCosmeticsOwned : allAnimalsOwned;
+
   // Fired by the modal once the spin lands (or is skipped): the won item is now
   // owned server-side, so refresh the closet and banked-spin count.
   const onSettled = useCallback(async () => {
@@ -152,12 +166,21 @@ export default function RewardsScreen() {
   );
 
   const onSpin = useCallback(() => {
+    if (collectionComplete) return; // nothing left to win on this wheel
     if (wheelTab === 'accessory') {
       if (accessory.canSpin) runSpin(accessory.spin);
     } else {
       if (animal.canSpin) runSpin(animal.spin);
     }
-  }, [wheelTab, accessory.canSpin, accessory.spin, animal.canSpin, animal.spin, runSpin]);
+  }, [
+    collectionComplete,
+    wheelTab,
+    accessory.canSpin,
+    accessory.spin,
+    animal.canSpin,
+    animal.spin,
+    runSpin,
+  ]);
 
   const onEquip = useCallback(async () => {
     const r = pendingReward.current;
@@ -181,18 +204,6 @@ export default function RewardsScreen() {
             <Text style={styles.overline}>Spin to Win</Text>
             <Text style={styles.title}>Rewards</Text>
           </View>
-
-          {/* TEMPORARY: dev-only controls for testing spins & streaks. */}
-          {__DEV__ && (
-            <DevPanel
-              currentStreak={animal.currentStreak}
-              onApplied={() => {
-                accessory.reload();
-                animal.reload();
-                reloadAvatar();
-              }}
-            />
-          )}
 
           {/* One wheel, two pools — a tab toggle picks which to draw from. */}
           <View style={styles.wheelCard}>
@@ -239,7 +250,14 @@ export default function RewardsScreen() {
 
             <SpinReel pool={reelPool} />
 
-            {wheelTab === 'accessory' ? (
+            {collectionComplete ? (
+              <View style={styles.complete}>
+                <MaterialCommunityIcons name="trophy" size={16} color={colors.marigoldDeep} />
+                <Text style={styles.completeText}>
+                  {wheelTab === 'accessory' ? 'Every cosmetic collected' : 'Every animal collected'}
+                </Text>
+              </View>
+            ) : wheelTab === 'accessory' ? (
               accessory.canSpin ? (
                 <Pressable
                   style={[styles.spinBtn, spinning && styles.spinBtnDisabled]}
@@ -284,11 +302,15 @@ export default function RewardsScreen() {
             )}
 
             <Text style={styles.wheelHint}>
-              {wheelTab === 'accessory'
-                ? 'Win a hat, glasses, or accessory — one free spin every 24 hours.'
-                : animal.isFirstSpin
-                  ? 'Welcome! Spin to meet your first animal friend.'
-                  : `Win a new animal — earn a spin for every ${STREAK_PER_SPIN}-day chore streak.`}
+              {collectionComplete
+                ? wheelTab === 'accessory'
+                  ? "Your closet is complete — you've unlocked every cosmetic. Nothing left to win here!"
+                  : "You've befriended every animal. What a legend — the whole crew is yours!"
+                : wheelTab === 'accessory'
+                  ? 'Win a hat, glasses, or accessory — one free spin every 24 hours.'
+                  : animal.isFirstSpin
+                    ? 'Welcome! Spin to meet your first animal friend.'
+                    : `Win a new animal — earn a spin for every ${STREAK_PER_SPIN}-day chore streak.`}
             </Text>
           </View>
 
@@ -416,6 +438,7 @@ export default function RewardsScreen() {
 
       <SpinModal
         visible={modalVisible}
+        wheel={wheelTab}
         pool={reelPool}
         reward={reward}
         previewAnimalKey={selectedAnimalKey}
@@ -493,6 +516,20 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   cooldownText: { ...type.label, color: colors.inkSoft },
+  complete: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.marigoldTint,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
+  },
+  completeText: {
+    ...type.label,
+    color: colors.marigoldDeep,
+    fontFamily: type.bodyStrong.fontFamily,
+  },
   wheelHint: { ...type.caption, textAlign: 'center' },
   avatarCard: {
     backgroundColor: colors.paperRaised,

@@ -147,6 +147,7 @@ function winnerTile(reward: SpinReward, previewAnimalKey: string): ReelItem | nu
 
 export default function SpinModal({
   visible,
+  wheel,
   pool,
   reward,
   previewAnimalKey,
@@ -155,6 +156,8 @@ export default function SpinModal({
   onClose,
 }: {
   visible: boolean;
+  /** Which wheel opened the modal — names the right pool in the "all owned" message. */
+  wheel: 'accessory' | 'animal';
   pool: ReelItem[];
   reward: SpinReward | null;
   previewAnimalKey: string;
@@ -428,7 +431,9 @@ export default function SpinModal({
               </View>
               <Text style={styles.name}>All collected!</Text>
               <Text style={styles.body}>
-                You&apos;ve unlocked every animal and cosmetic. Come back tomorrow for more.
+                {wheel === 'animal'
+                  ? "You've befriended every animal — the whole crew is yours. Nothing left to win on this wheel!"
+                  : "You've unlocked every cosmetic. Your closet is complete — nothing left to win here!"}
               </Text>
               <Pressable style={styles.primaryBtn} onPress={onClose}>
                 <Text style={styles.primaryText}>Got it</Text>
