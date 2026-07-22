@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
@@ -19,11 +19,19 @@ import { useHousehold } from '@/lib/household';
 import Button from '@/components/Button';
 import PaperBackground from '@/components/PaperBackground';
 
+/** Keep the code to the shape the input accepts: A–Z/0–9, max 6. */
+function normalizeCode(raw: string): string {
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+}
+
 export default function JoinHouse() {
   const router = useRouter();
   const { refresh } = useHousehold();
 
-  const [code, setCode] = useState('');
+  // A shared invite link (choart://join?code=…) lands here with the code
+  // pre-filled, so tapping an invite skips straight to a ready-to-go Join.
+  const { code: codeParam } = useLocalSearchParams<{ code?: string }>();
+  const [code, setCode] = useState(() => normalizeCode(codeParam ?? ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,7 +94,7 @@ function TextInputCode({ value, onChange }: { value: string; onChange: (s: strin
   return (
     <TextInput
       value={value}
-      onChangeText={(t) => onChange(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+      onChangeText={(t) => onChange(normalizeCode(t))}
       placeholder="ABC123"
       placeholderTextColor={colors.inkFaint}
       autoCapitalize="characters"

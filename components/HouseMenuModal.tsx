@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
@@ -7,6 +7,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { colors, radius, shadow, space, type } from '@/lib/theme';
 import { dialogPop } from '@/lib/animations';
+import { buildInviteLink, buildInviteMessage } from '@/lib/invite';
 
 /**
  * The house menu behind the Chart's "···" button. A Choart-style popup (matching
@@ -63,7 +64,10 @@ export default function HouseMenuModal({
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `Join our house "${houseName}" on Choart! Use invite code ${joinCode} to hop in.`,
+        message: buildInviteMessage(houseName, joinCode),
+        // iOS surfaces `url` as a rich, tappable link preview; Android ignores
+        // it and relies on the link embedded in the message text.
+        ...(Platform.OS === 'ios' ? { url: buildInviteLink(joinCode) } : null),
       });
     } catch {
       // User dismissed the share sheet — nothing to do.

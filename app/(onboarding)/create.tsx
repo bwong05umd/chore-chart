@@ -17,6 +17,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, radius, shadow, space, type } from '@/lib/theme';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/lib/household';
+import { buildInviteLink, buildInviteMessage } from '@/lib/invite';
 import Button from '@/components/Button';
 import PaperBackground from '@/components/PaperBackground';
 import TextField from '@/components/TextField';
@@ -54,11 +55,18 @@ export default function CreateHouse() {
     setTimeout(() => setCopied(false), 1600);
   };
 
-  const shareCode = async () => {
+  const shareInvite = async () => {
     if (!created) return;
-    await Share.share({
-      message: `Join "${created.name}" on Choart 🧹 — our house chore chart. Invite code: ${created.code}`,
-    });
+    try {
+      await Share.share({
+        message: buildInviteMessage(created.name, created.code),
+        // iOS shows `url` as a rich, tappable preview; Android uses the link in
+        // the message text.
+        ...(Platform.OS === 'ios' ? { url: buildInviteLink(created.code) } : null),
+      });
+    } catch {
+      // User dismissed the share sheet — nothing to do.
+    }
   };
 
   const goToHouse = async () => {
@@ -137,7 +145,7 @@ export default function CreateHouse() {
                 <Button
                   label="Share invite"
                   variant="secondary"
-                  onPress={shareCode}
+                  onPress={shareInvite}
                   icon={<MaterialCommunityIcons name="share-variant" size={18} color={colors.ink} />}
                 />
                 <Button
