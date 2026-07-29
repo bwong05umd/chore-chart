@@ -76,5 +76,8 @@ begin
 end;
 $$;
 
-revoke all on function public.resolve_rotations(uuid) from public;
+-- `anon` must be named explicitly: Supabase's default privileges grant EXECUTE
+-- to it as a role, which `revoke ... from public` does not take back. Matches
+-- harden_functions.sql / completion_rpcs.sql.
+revoke all on function public.resolve_rotations(uuid) from public, anon;
 grant execute on function public.resolve_rotations(uuid) to authenticated;
