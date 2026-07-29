@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useHousehold } from '@/lib/household';
 import { periodStartFor } from '@/lib/period';
+import { ownerAtOffset } from '@/lib/rotation';
 import type { AssignmentType, Cadence, MeterMood } from '@/types';
 import type { ChoreStatus } from '@/lib/choreStatus';
 
@@ -44,6 +45,7 @@ type ChoreRow = {
   current_assignee: string | null;
   rotation_order: string[];
   rotation_index: number;
+  current_period_start: string;
 };
 
 export function useChoreChart() {
@@ -72,6 +74,12 @@ export function useChoreChart() {
   const load = useCallback(async () => {
     if (!householdId) return;
 
+    // Hand rotating chores to whoever is up before reading them. Rotation is
+    // resolved lazily rather than by a cron, so this is what actually makes the
+    // handover happen — a household that hasn't opened the app in three weeks
+    // catches up here, in one step. Must precede the chores select.
+    await supabase.rpc('resolve_rotations', { p_household_id: householdId });
+
     const [membersRes, choresRes, meterRes, streakRes] = await Promise.all([
       supabase
         .from('household_members')
@@ -79,7 +87,9 @@ export function useChoreChart() {
         .eq('household_id', householdId),
       supabase
         .from('chores')
-        .select('id, title, icon, cadence, assignment_type, current_assignee, rotation_order, rotation_index')
+        .select(
+          'id, title, icon, cadence, assignment_type, current_assignee, rotation_order, rotation_index, current_period_start'
+        )
         .eq('household_id', householdId)
         .eq('is_active', true)
         .order('created_at', { ascending: true }),
@@ -142,11 +152,27 @@ export function useChoreChart() {
       const completerId = completions.get(`${c.id}|${period}`) ?? null;
       const done = completerId !== null;
 
+      // "Next" comes off rotation_index, not off whoever currently holds the
+      // chore. Those differ when someone was reassigned in to cover: the cover
+      // takes this period only, and the rotation resumes as scheduled. Shares
+      // lib/rotation.ts with the Rota screen so the two can't drift apart.
       let nextOwnerName: string | null = null;
       if (c.assignment_type === 'rotating' && c.rotation_order.length > 0) {
-        let idx = c.current_assignee ? c.rotation_order.indexOf(c.current_assignee) : -1;
-        if (idx < 0) idx = c.rotation_index;
-        nextOwnerName = nameOf(c.rotation_order[(idx + 1) % c.rotation_order.length]);
+        nextOwnerName = nameOf(
+          ownerAtOffset(
+            {
+              id: c.id,
+              title: c.title,
+              icon: c.icon ?? '',
+              cadence: c.cadence,
+              currentAssignee: c.current_assignee,
+              rotationOrder: c.rotation_order,
+              rotationIndex: c.rotation_index,
+              currentPeriodStart: c.current_period_start,
+            },
+            1
+          )
+        );
       }
 
       return {

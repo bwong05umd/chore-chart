@@ -665,6 +665,7 @@ export type Database = {
         }
         Returns: string
       }
+      resolve_rotations: { Args: { p_household_id: string }; Returns: number }
       uncomplete_chore: {
         Args: { p_chore_id: string }
         Returns: {

@@ -24,6 +24,9 @@ export default function AppLayout() {
           name="new-chore"
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
         />
+        {/* Pushed, not modal: the rota is a place you go to read, and the back
+            swipe should feel like stepping out of the chart, not dismissing it. */}
+        <Stack.Screen name="rota" />
       </Stack>
       <StreakRestoreGate />
     </Fragment>

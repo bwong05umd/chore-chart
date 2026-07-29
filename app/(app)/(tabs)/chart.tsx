@@ -200,9 +200,24 @@ export default function ChoreChartScreen() {
                   </Text>
                 </View>
               )}
-              <Pressable onPress={() => setMenuOpen(true)} hitSlop={8} style={styles.menuBtn}>
-                <MaterialCommunityIcons name="dots-horizontal" size={22} color={colors.ink} />
-              </Pressable>
+              <View style={styles.headerBtns}>
+                <Pressable
+                  onPress={() => router.push('/rota')}
+                  hitSlop={8}
+                  style={styles.menuBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open the rota"
+                >
+                  <MaterialCommunityIcons
+                    name="calendar-account-outline"
+                    size={20}
+                    color={colors.ink}
+                  />
+                </Pressable>
+                <Pressable onPress={() => setMenuOpen(true)} hitSlop={8} style={styles.menuBtn}>
+                  <MaterialCommunityIcons name="dots-horizontal" size={22} color={colors.ink} />
+                </Pressable>
+              </View>
             </View>
           </View>
 
@@ -339,6 +354,7 @@ const styles = StyleSheet.create({
   dateLine: { ...type.overline, marginBottom: 2 },
   title: { ...type.display },
   headerRight: { alignItems: 'flex-end', gap: space.sm, marginTop: space.xs },
+  headerBtns: { flexDirection: 'row', gap: space.sm },
   streakChip: {
     flexDirection: 'row',
     alignItems: 'center',

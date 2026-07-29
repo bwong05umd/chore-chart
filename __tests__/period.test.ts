@@ -1,4 +1,11 @@
-import { isoDate, periodStartFor, activePeriodStarts } from '@/lib/period';
+import {
+  activePeriodStarts,
+  addPeriods,
+  isoDate,
+  parseIsoDate,
+  periodStartFor,
+  periodsBetween,
+} from '@/lib/period';
 
 // All dates are built with `new Date(year, monthIndex, day)` — the local-time
 // constructor — so these assertions are deterministic regardless of the
@@ -58,5 +65,65 @@ describe('activePeriodStarts', () => {
   it('returns the daily and weekly anchors for the given day', () => {
     // Wednesday Jan 7 2026: daily is itself, weekly snaps to Monday Jan 5.
     expect(activePeriodStarts(new Date(2026, 0, 7))).toEqual(['2026-01-07', '2026-01-05']);
+  });
+});
+
+describe('parseIsoDate', () => {
+  it('round-trips through isoDate', () => {
+    expect(isoDate(parseIsoDate('2026-07-29'))).toBe('2026-07-29');
+  });
+
+  it('parses as a local calendar date, not UTC', () => {
+    // `new Date('2026-07-29')` is midnight UTC, which is Jul 28 in the Americas.
+    // Reading the local getters must still give back Jul 29 everywhere.
+    const d = parseIsoDate('2026-07-29');
+    expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 6, 29]);
+  });
+});
+
+describe('addPeriods', () => {
+  it('steps one day per period for a daily cadence', () => {
+    expect(addPeriods('daily', '2026-07-29', 3)).toBe('2026-08-01');
+  });
+
+  it('steps seven days per period for a weekly cadence', () => {
+    expect(addPeriods('weekly', '2026-07-27', 2)).toBe('2026-08-10');
+  });
+
+  it('goes backward for a negative count', () => {
+    expect(addPeriods('weekly', '2026-07-27', -1)).toBe('2026-07-20');
+  });
+
+  it('is a no-op for zero', () => {
+    expect(addPeriods('daily', '2026-07-29', 0)).toBe('2026-07-29');
+  });
+
+  it('crosses a year boundary', () => {
+    expect(addPeriods('daily', '2026-12-30', 3)).toBe('2027-01-02');
+  });
+});
+
+describe('periodsBetween', () => {
+  it('counts whole days for a daily cadence', () => {
+    expect(periodsBetween('daily', '2026-07-27', '2026-07-29')).toBe(2);
+  });
+
+  it('counts whole weeks for a weekly cadence', () => {
+    expect(periodsBetween('weekly', '2026-07-06', '2026-07-27')).toBe(3);
+  });
+
+  it('is negative when the target precedes the anchor', () => {
+    expect(periodsBetween('daily', '2026-07-29', '2026-07-27')).toBe(-2);
+  });
+
+  it('is zero for the same anchor', () => {
+    expect(periodsBetween('weekly', '2026-07-27', '2026-07-27')).toBe(0);
+  });
+
+  it('survives a DST transition (a 23-hour day must not lose a period)', () => {
+    // US DST springs forward on Sun 8 Mar 2026 — the week Mon 2 → Mon 9 Mar is
+    // 167 hours, not 168, so a naive ms/86400000 would floor to 6 days.
+    expect(periodsBetween('daily', '2026-03-02', '2026-03-09')).toBe(7);
+    expect(periodsBetween('weekly', '2026-03-02', '2026-03-09')).toBe(1);
   });
 });

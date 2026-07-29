@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 
 import { colors, motion, radius, shadow, space, type } from '@/lib/theme';
 import { choreIcon } from '@/lib/choreIcons';
@@ -33,6 +34,7 @@ export default function ChoreCard({
   onUndo: (id: string) => void;
   onReassign: (chore: ChoreView) => void;
 }) {
+  const router = useRouter();
   const reduceMotion = useReducedMotion();
   const confetti = useRef<ConfettiHandle>(null);
   const { confirm } = useConfirmCompletion();
@@ -114,10 +116,23 @@ export default function ChoreCard({
               <Text style={styles.statusLabel}>· {statusLabel(chore.status)}</Text>
             </View>
 
+            {/* The handover line doubles as the way into the rota — tapping it
+                opens the full schedule for this chore. */}
             {chore.nextOwnerName && (
-              <Text style={styles.next}>
-                Next {chore.cadence === 'daily' ? 'day' : 'week'}: {chore.nextOwnerName}
-              </Text>
+              <Pressable
+                onPress={() => router.push(`/rota?chore=${chore.id}`)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={`Next ${
+                  chore.cadence === 'daily' ? 'day' : 'week'
+                }: ${chore.nextOwnerName}. Tap to see the rota.`}
+                style={styles.nextRow}
+              >
+                <Text style={styles.next}>
+                  Next {chore.cadence === 'daily' ? 'day' : 'week'}: {chore.nextOwnerName}
+                </Text>
+                <MaterialCommunityIcons name="chevron-right" size={15} color={colors.inkFaint} />
+              </Pressable>
             )}
           </>
         )}
@@ -202,6 +217,7 @@ const styles = StyleSheet.create({
   },
   ownerMe: { color: colors.clay, borderBottomColor: colors.clay },
   statusLabel: { ...type.caption },
+  nextRow: { flexDirection: 'row', alignItems: 'center', gap: 1, alignSelf: 'flex-start' },
   next: { ...type.caption, color: colors.inkSoft },
   stampArea: {
     width: 60,
